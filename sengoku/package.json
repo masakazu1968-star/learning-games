@@ -1,0 +1,6 @@
+{
+  "name": "sengoku-kunitori",
+  "private": true,
+  "scripts": { "build": "node build.mjs", "sim": "node tools/sim.cjs", "map": "node tools/mkcoast.cjs" },
+  "devDependencies": { "topojson-client": "3.1.0", "world-atlas": "2.0.2" }
+}

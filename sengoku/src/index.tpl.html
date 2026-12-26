@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>乱世国盗り絵図</title>
+<meta name="claude:search" content="戦国時代の日本地図で大名家を選び、家臣を動かして全国72城の国盗りを進めるターン制の歴史シミュレーションゲーム。季節ごとに出陣・開墾・徴兵・調略・外交を命じ、合戦は兵力と武将で一気に決まる。金屏風のような地図と朱塗りの枠のストラテジーゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="国盗り絵図"><meta name="theme-color" content="#a01c1c">
+<link rel="apple-touch-icon" href="@@ICON@@"><link rel="icon" href="@@ICON@@">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--red:#a01c1c;--deep:#6d1010;--gold:#d8b04a;--pale:#f0d68c;--ink:#1c1512;--soft:#6a5c54;--paper:#fff;--line:#e2dad2;--wash:#f7f1ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{-webkit-text-size-adjust:100%}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+body{margin:0;background:var(--deep);color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+h1,h2,.b{font-family:"Yuji Syuku","Hiragino Mincho ProN","Noto Serif JP",serif;font-weight:400;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:700}
+button:hover:not(:disabled){border-color:var(--red)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #1f6f8b;outline-offset:1px}
+.go{background:var(--red);color:#fff;border-color:var(--red)}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 384px;grid-template-areas:"top top" "map side"}
+@media(max-width:860px){#app{grid-template:auto minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr);grid-template-areas:"top" "map" "side"}}
+@media(max-width:600px){#app{grid-template-rows:auto minmax(0,38fr) minmax(0,62fr)}.play header h1{display:none}.play header .st{order:0!important;flex-basis:0!important}}
+@media(max-width:960px) and (max-height:480px) and (orientation:landscape){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(300px,42%);grid-template-areas:"top top" "map side"}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<style>
+header{grid-area:top;background:var(--red);color:#fff;display:flex;align-items:center;gap:6px 18px;padding:8px 16px;border-bottom:4px solid var(--gold);flex-wrap:wrap}
+header h1{font-size:26px}header .st{display:flex;gap:4px 16px;flex-wrap:wrap;font-weight:700;flex:1}header .st b{font-size:19px;font-weight:900}
+header button{background:transparent;color:#fff;border-color:#ffffff80}
+header{padding-top:max(8px,env(safe-area-inset-top,0px))}
+@media(max-height:480px){header{padding-block:4px;flex-wrap:nowrap}header h1{display:none}}
+@media(max-width:600px){header{padding:max(6px,env(safe-area-inset-top,0px)) 12px 6px}header h1{font-size:19px}header .st{order:3;flex-basis:100%;font-size:13px;gap:0 9px}header .st b{font-size:15px}header button{padding:6px 10px}#save{margin-left:auto}}
+.slot{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:8px}.slot b{font-size:18px}.slot p{margin:2px 0 8px}
+</style>
+<header><h1 id="ttl">乱世国盗り絵図</h1><div class="st" id="st"></div><button id="save">セーブ</button><button id="menu">メニュー</button></header>
+<style>
+#mapw{grid-area:map;position:relative;overflow:hidden;background:var(--gold)}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px;line-height:1}
+.cell{stroke:#1c151255;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+.road,.rb{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round}.rb{stroke:#fff8e6;stroke-width:6}.road{stroke:#4a2c14;stroke-width:3}.searo{stroke:#0f4f78;stroke-dasharray:7 6}.far .rb{stroke-width:2.6}.far .road{stroke-width:1.3}.far .searo{stroke-dasharray:4 3}.rb.on{stroke:#a01c1c;stroke-width:9}.far .rb.on{stroke-width:5}
+#map text{pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#fffdf6;stroke-width:4px;stroke-linejoin:round;fill:var(--ink)}
+.cl{font-family:"Yuji Syuku","Noto Serif JP",serif;font-size:21px}.pn{font-size:12.5px;font-weight:700}.mn{font-size:12px;font-weight:700;fill:#6d1010!important}
+#hl path{fill:none;vector-effect:non-scaling-stroke}
+</style>
+<div id="mapw"><svg id="map" role="img" aria-label="戦国時代の日本地図"><defs>
+<clipPath id="land"><path d="@@COAST@@"/></clipPath>
+<symbol id="cas" viewBox="0 0 40 40" overflow="visible"><path d="M5 40l4-10h22l4 10z" fill="#8d857b"/><path d="M20 30h11l4 10H20z" fill="#6b635b"/><path d="M10 21h20v9H10z" fill="#fff"/><path d="M4 23q5-1 8-6h16q3 5 8 6z" fill="#2a2523"/><path d="M14 9h12v8H14z" fill="#fff"/><path d="M8 11q6-1 9-8h6q3 7 9 8z" fill="#2a2523"/><path d="M15 25h3v5h-3zM22 25h3v5h-3zM18.500 12h3v4h-3z" fill="#2a2523"/></symbol></defs>
+<g id="clouds"></g><path d="@@COAST@@" fill="#7a4c12" opacity=".55" transform="translate(5 7)"/><g clip-path="url(#land)" id="cells"></g><path d="@@COAST@@" fill="none" stroke="#1c1512" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" pointer-events="none"/><g id="roads" pointer-events="none"></g><g id="hl" clip-path="url(#land)" pointer-events="none"></g><g id="pts" pointer-events="none"></g></svg>
+<div class="zoom"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh" aria-label="本拠へ" style="font-size:14px">本拠</button></div></div>
+<style>
+#side{grid-area:side;background:var(--paper);display:flex;flex-direction:column;border-left:4px solid var(--gold)}
+@media(max-width:860px) and (min-height:481px){#side{border-left:0;border-top:4px solid var(--gold)}}
+nav{display:flex;border-bottom:1px solid var(--line)}nav button{flex:1;border:0;border-radius:0;border-bottom:4px solid transparent;padding:6px 2px}nav button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+#body{flex:1;overflow-y:auto;padding:14px 16px}
+#foot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--wash)}#foot button{flex:1}#foot{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+#body h2{font-size:27px;margin-bottom:4px}#body h3{font-size:15px;font-weight:900;margin:16px 0 6px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 6px}
+.chip{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid #0003}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0;border-block:1px solid var(--line);padding:8px 0;font-size:14px}.nums b{display:block;font-size:21px;font-weight:900;line-height:1.2}
+.list{display:grid;gap:6px}.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left}.row span:first-child{flex:1}.row small{color:var(--soft);font-weight:500;font-size:13px}
+.ck::before{content:'';flex:none;width:20px;height:20px;border:2px solid var(--soft);border-radius:4px;background:#fff}.ck[aria-pressed=true]::before{background:var(--red) linear-gradient(#fff,#fff) center/10px 10px no-repeat;border-color:var(--red)}.ck:disabled::before{visibility:hidden}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.row[aria-pressed=true]{background:#fbe9e4;border-color:var(--red)}
+.cmd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cmd button{line-height:1.25;padding:7px 4px}.cmd small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.pct{font-weight:900;font-size:19px}.hi{color:#1c6b3a}.mid{color:#8a5a00}.lo{color:var(--red)}
+.log{list-style:none;padding:0;margin:0}.log li{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.log .big{font-weight:900}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:6px;font-weight:700;z-index:9;width:max-content;max-width:92vw}#toast:empty{display:none}
+#dlg{position:fixed;inset:0;background:#1c1512b0;display:grid;place-items:center;padding:16px;z-index:5}#dlg[hidden]{display:none}
+#box{background:var(--paper);border:4px solid var(--gold);outline:6px solid var(--red);border-radius:4px;width:min(600px,100%);max-height:88vh;max-height:88dvh;overflow:auto;padding:20px}
+#box h2{font-size:30px;margin-bottom:8px}#box .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#box .btns button{flex:1 1 140px}
+textarea{width:100%;height:80px;border:1px solid var(--line);border-radius:6px;font-size:16px}
+#field{display:block;width:100%;background:linear-gradient(#f0d68c,#d8b04a)}#field g{transition:opacity .35s}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0}.vs>div:last-child{text-align:right}.vs b{font-size:24px;font-weight:900;display:block;line-height:1.2}
+@media(max-width:600px){#body{padding:8px 12px}#foot{padding:8px 12px max(8px,env(safe-area-inset-bottom,0px))}.ttl{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.ttl .sub{margin:0}#body h2{font-size:21px;margin:0}#body h3{margin:8px 0 5px}.nums{margin:4px 0;padding:4px 0}.nums b{display:inline;font-size:17px;margin-left:5px}nav button{min-height:40px}.zoom{right:8px;bottom:8px}}
+@media(max-height:480px){#body{padding:6px 12px}#foot{padding-block:6px}.nums{margin:2px 0;padding:2px 0}.nums b{display:inline;font-size:16px;margin-left:5px}#body h2{font-size:20px}#body h3{margin:6px 0 4px}.zoom{grid-auto-flow:column}}
+</style>
+<section id="side"><nav id="nav"></nav><div id="body"></div><div id="foot"></div></section></div>
+<div id="toast" role="status"></div><div id="dlg" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<script id="core">
+@@CORE@@
+</script>
+<script>{
+const $=i=>document.getElementById(i),N=n=>Math.round(n).toLocaleString('ja-JP'),KEY='ranse-kunitori-v1',col=c=>CLAN[c].col,cn=c=>c==='国人'?'国人衆':c+'家';
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let sel=PI['尾張'],tab='cas',pick=new Set(),mode='',tgt=-1,num=0,busy=false,picking=true,lv=0,queue=[];
+/* --- 地図 --- */
+const W=1060,H=1060;
+function cellOf(p){let q=[[-60,-60],[W+60,-60],[W+60,H+60],[-60,H+60]];for(const o of PROV)if(o!==p){const mx=(p.x+o.x)/2,my=(p.y+o.y)/2,dx=o.x-p.x,dy=o.y-p.y,s=a=>(a[0]-mx)*dx+(a[1]-my)*dy,r=[];q.forEach((a,i)=>{const b=q[(i+1)%q.length],u=s(a),v=s(b);if(u<=0)r.push(a);if(u*v<0){const t=u/(u-v);r.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}});q=r}return'M'+q.map(a=>a.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z'}
+const CELL=PROV.map(cellOf);
+$('cells').innerHTML=PROV.map((p,i)=>`<path class="cell" data-i="${i}" d="${CELL[i]}"/>`).join('');
+const RD=e=>`d="M${PROV[e.a].x} ${PROV[e.a].y}L${PROV[e.b].x} ${PROV[e.b].y}"`;$('roads').innerHTML=EDGES.map((e,k)=>`<path class="rb" data-e="${k}" ${RD(e)}/>`).join('')+EDGES.map(e=>`<path class="road${e.s?' searo':''}" ${RD(e)}/>`).join('');const RB=[...$('roads').querySelectorAll('.rb')];
+{const cl=(x,y,w)=>`<path d="M${x} ${y}h${w}a26 26 0 0 1 0 52h-${w*.3}a22 22 0 0 0 0 44h${w*.12}a24 24 0 0 1 0 48h-${w*.7}a24 24 0 0 1 0-48h${w*.1}a22 22 0 0 0 0-44h-${w*.22}a26 26 0 0 1 0-52z"/>`;$('clouds').innerHTML=`<rect x="-900" y="-900" width="2900" height="2900" fill="#d8b04a"/><g fill="#f0d68c">${[[-60,60,300],[330,160,260],[60,420,240],[560,900,330],[880,620,300],[-420,700,320],[-500,250,300],[1150,150,320],[1200,850,300],[340,-160,360],[250,1120,380]].map(a=>cl(...a)).join('')}</g>`}
+const cells=[...$('cells').children];
+let vb={x:0,y:0,w:W};const mapw=$('mapw'),svg=$('map');
+const asp=()=>mapw.clientHeight/Math.max(1,mapw.clientWidth);
+function setV(){const full=Math.max(W,H/asp())*1.02;vb.w=Math.max(170,Math.min(full,vb.w));const h=vb.w*asp();vb.x=vb.w>W?(W-vb.w)/2:Math.max(-60,Math.min(W+60-vb.w,vb.x));vb.y=h>H?(H-h)/2:Math.max(-60,Math.min(H+60-h,vb.y));svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${h}`);points()}
+function center(i,w){vb.w=w||vb.w;setV();vb.x=PROV[i].x-vb.w/2;vb.y=PROV[i].y-vb.w*asp()/2;setV()}
+const near0=()=>Math.min(460,mapw.clientWidth*.6);
+function zoom(f,cx=.5,cy=.5){const o=vb.w,px=vb.x+o*cx,py=vb.y+o*asp()*cy;vb.w=o*f;setV();vb.x=px-vb.w*cx;vb.y=py-vb.w*asp()*cy;setV()}
+function points(){const u=vb.w/Math.max(1,mapw.clientWidth),near=u<.62,big={};svg.classList.toggle('far',!near);if(S)S.cs.forEach((c,i)=>{const k=c.o;if(k!=='国人'&&(big[k]==null||c.k>S.cs[big[k]].k))big[k]=i});
+ $('pts').innerHTML=PROV.map((p,i)=>{const c=S.cs[i],z=near?1:.62,s=(16+c.l*2.6)*z,name=big[c.o]===i,own=!picking&&c.o===S.me;
+ return`<g transform="translate(${p.x} ${p.y}) scale(${u})"><use href="#cas" x="${-s/2}" y="${-s/2}" width="${s}" height="${s}"/>${name&&(near||castles(c.o).length>1||u<1.1)?`<text class="cl" y="${-s/2-5}" style="font-size:${near?21:Math.min(20,12+castles(c.o).length)}px">${c.o}</text>`:''}${near?`<text class="pn" y="${s/2+13}">${p.n}</text><text class="mn" y="${s/2+27}">${N(c.m)}</text>`:''}${own&&idle(i).length?`<circle cx="${s/2+3}" cy="${-s/2}" r="${near?5:3.5}" fill="#a01c1c" stroke="#fff" stroke-width="1.5"/>`:''}</g>`}).join('')}
+function paint(){cells.forEach((e,i)=>e.setAttribute('fill',col(S.cs[i].o)));let h=`<path d="${CELL[sel]}" stroke="#fff" stroke-width="7"/><path d="${CELL[sel]}" stroke="#a01c1c" stroke-width="3.5"/>`;
+ if(mode)targets().forEach(i=>h+=`<path d="${CELL[i]}" stroke="${i===tgt?'#a01c1c':'#fff'}" stroke-width="4" stroke-dasharray="7 4"/>`);$('hl').innerHTML=h;RB.forEach((e,k)=>e.classList.toggle('on',EDGES[k].a===sel||EDGES[k].b===sel));points()}
+{const ps=new Map();let moved=0,down=null,dist=0;
+svg.addEventListener('pointerdown',e=>{if(e.isPrimary)ps.clear();ps.set(e.pointerId,[e.clientX,e.clientY]);if(ps.size===1){moved=0;down=e.target.dataset?.i}else moved=99;const a=[...ps.values()];if(a[1])dist=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])});
+addEventListener('pointermove',e=>{const o=ps.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];ps.set(e.pointerId,[e.clientX,e.clientY]);if(ps.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){const u=vb.w/mapw.clientWidth;vb.x-=dx*u;vb.y-=dy*u;setV()}}else{const a=[...ps.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),r=mapw.getBoundingClientRect();if(d>0&&dist>0)zoom(dist/d,((a[0][0]+a[1][0])/2-r.x)/r.width,((a[0][1]+a[1][1])/2-r.y)/r.height);dist=d}});
+const up=e=>{if(!ps.delete(e.pointerId))return;if(e.type==='pointerup'&&moved<=8&&down!=null&&!ps.size)tap(+down);if(!ps.size)down=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=mapw.getBoundingClientRect();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004),(e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)},{passive:false})}
+$('zi').onclick=()=>zoom(.7);$('zo').onclick=()=>zoom(1.4);$('zh').onclick=()=>{const i=picking?sel:S.gs[HEAD[S.me]].r?castles(S.me)[0]:S.gs[HEAD[S.me]].at;choose(i??sel);center(sel,near0())};
+function tap(i){if(busy)return;if(mode&&targets().includes(i)){aim(i);return}choose(i)}
+const memo=new Map();
+function choose(i){sel=i;mode='';tgt=-1;tab='cas';pick=new Set(S.cs[i].o===S.me?[...(memo.get(i)||[])].filter(j=>idle(i).includes(j)):[]);draw();$('body').scrollTop=0}
+/* --- 右の盤 --- */
+const own=()=>!picking&&S.cs[sel].o===S.me,picks=()=>[...pick].filter(j=>S.gs[j].at===sel&&!S.gs[j].a&&S.gs[j].c===S.me);
+const targets=()=>mode==='atk'?ADJ[sel].filter(j=>S.cs[j].o!==S.me):mode==='plot'?ADJ[sel].filter(j=>hostile(sel,j)):mode==='mv'?reach(sel):[];
+const pct=o=>`<span class="pct ${o>=70?'hi':o>=40?'mid':'lo'}">${o}%</span>`;
+const lim=()=>Math.min(S.cs[sel].m,picks().reduce((s,j)=>s+cap(j),0));
+function head(){const a=!picking;document.documentElement.classList.toggle('play',a);$('st').innerHTML=a?`<span class="b" style="font-size:20px">${cn(S.me)}</span><span><b>${year()}</b>年 <b>${SEASON[sea()]}</b></span><span>金 <b>${N(S.gold[S.me])}</b>（次 ${(d=>(d<0?'−':'＋')+N(Math.abs(d)))(nextInc())}）</span><span>兵 <b>${N(men(S.me))}</b></span><span>城 <b>${castles(S.me).length}</b>/${WIN}</span>`:'<span>1561年春、家を選んで天下を目指す</span>'}
+const nextInc=()=>{const o=S.t;S.t++;const v=tax(S.me);S.t=o;return v-upkeep(S.me)};
+function draw(){head();paint();
+ $('nav').innerHTML=picking?'':[['cas','城'],['all','領国'],['dip','外交'],['log','記録']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${t}</button>`).join('');
+ $('foot').innerHTML=picking?`<button class="go" data-a="start">${S.cs[sel].o==='国人'?'大名家を選んでください':cn(S.cs[sel].o)+'で始める'}</button>`:`<button data-a="auto">残りはおまかせ</button><button class="go" data-a="next">季節を進める</button>`;
+ $('body').innerHTML=picking?vPick():tab==='all'?vAll():tab==='dip'?vDip():tab==='log'?vLog():vCas()}
+const stat=j=>`<small>戦 ${GEN[j].w}　政 ${GEN[j].p}</small>`;
+function vPick(){const c=S.cs[sel].o,g=c==='国人'?[]:S.gs.map((x,j)=>j).filter(j=>S.gs[j].c===c&&!S.gs[j].r);
+ const rec=[['織田','豊かな尾張。東は同盟で安全'],['武田','家臣が強い。三国同盟あり'],['上杉','最強の当主。北陸へ'],['北条','堅城と広い関東'],['毛利','知略と三本の矢'],['三好','京を持つ最大勢力'],['島津','九州の端から'],['長宗我部','一国から四国統一'],['伊達','広い奥州'],['松平','三河から。上級者向け'],['大友','九州最大'],['雑賀','一城から。難しい']];
+ return`<h2><span class="chip" style="background:${col(c)}"></span>${cn(c)}</h2><p class="sub">${c==='国人'?'大名のいない国です。':`${castles(c).length}城、兵${N(men(c))}、石高${N(koku(c))}万石`}</p>
+ <p style="margin:0 0 8px">${g.map(j=>GEN[j].n).join('、')}</p>
+ <h3>難しさ</h3><div class="cmd">${['やさしい','ふつう','難しい'].map((t,i)=>`<button class="${lv===i?'go':''}" data-lv="${i}" aria-pressed="${lv===i}">${t}</button>`).join('')}</div><p class="sub" style="margin-top:6px">${['敵の収入は少なめ、城は落としやすい。','敵の収入は自分と同じ。城は少し固い。','敵の収入が多く、よく攻めてくる。城はさらに固い。'][lv]}</p>
+ <h3>おすすめの家（地図の国を押しても選べます）</h3><div class="list">${rec.map(([n,t])=>`<button class="row" data-pick="${n}" aria-pressed="${n===c}"><span><span class="chip" style="background:${col(n)}"></span>${cn(n)}</span><small>${t}</small></button>`).join('')}</div>`}
+function vCas(){const c=S.cs[sel],p=PROV[sel],me=own(),g=gensAt(sel),G=S.gold[S.me];
+ const info=`<p class="sub">徴兵の集まりやすさ：${{1.2:'良い（1.2倍）',1:'ふつう',0.8:'悪い（0.8倍）'}[recF(sel)]}<br>道でつながる国：${ADJ[sel].map(i=>PROV[i].n).join('、')}</p>`;
+ let h=`<div class="ttl"><h2>${p.n}　${p.c}</h2><p class="sub">${ML[sel]>5?`<b style="color:var(--red)">名城</b>　`:''}<span class="chip" style="background:${col(c.o)}"></span>${cn(c.o)}${!me&&pact(S.me,c.o)&&c.o!=='国人'?`（盟約 あと${pact(S.me,c.o)}季）`:''}</p></div><div class="nums"><span>兵<b>${N(c.m)}</b></span><span>石高<b>${c.k}万</b></span><span>守り<b>${c.l}<small style="font-size:14px"> / ${ML[sel]}</small></b></span></div>${me&&!mode?'':info}`;
+ if(!me){h+=`<h3>守る者</h3><p style="margin:0">${g.length?g.map(j=>`${GEN[j].n}（戦${GEN[j].w}）`).join('、'):c.o==='国人'?'土地の国人衆':'城代のみ'}</p>`;const f=ADJ[sel].filter(i=>S.cs[i].o===S.me);h+=`<h3>攻め口</h3>`+(f.length?`<div class="list">${f.map(i=>`<button class="row" data-from="${i}"><span>${PROV[i].n}から　<small>兵${N(S.cs[i].m)}・動ける家臣${idle(i).length}人</small></span>${idle(i).length&&!pact(S.me,c.o)?`<small>勝算</small>${pct(quick(i,sel))}`:''}</button>`).join('')}</div>`:'<p class="sub">この城と道でつながる自分の城がありません。</p>');return h}
+ if(mode==='atk'&&tgt>=0||mode==='mv'&&tgt>=0){const m=mode==='mv',mx=m?c.m:lim();num=Math.min(num,mx);const t=S.cs[tgt];return h+`<h3>${m?`${PROV[tgt].n}へ移す`:`${PROV[tgt].c}（${cn(t.o)}）を攻める`}</h3><p class="sub">行く家臣（押して選ぶ・外す）</p><div class="list">${idle(sel).map(j=>`<button class="row ck" data-g="${j}" aria-pressed="${pick.has(j)}"><span>${GEN[j].n}</span><small>戦 ${GEN[j].w}　率いる上限 ${N(cap(j))}</small></button>`).join('')}</div>${m?'':`<p class="sub">敵兵 ${N(t.m)}、守り ${t.l}${relief(tgt)?`、後詰め ${N(relief(tgt))}`:''}</p>`}<label for="rng">連れて行く兵 <b id="rn">${N(num)}</b>　<small>城に残る兵 <span id="rl">${N(c.m-num)}</span></small></label><input type="range" id="rng" min="0" max="${mx}" step="10" value="${num}">${m?'':`<p style="margin:0 0 8px">勝算 <span id="od">${num?pct(odds(num,best(picks(),'w'),tgt)):'—'}</span></p>`}<div class="cmd" style="grid-template-columns:1fr 1fr"><button data-a="back">やめる</button><button class="go" data-a="${m?'domv':'doatk'}" ${picks().length?'':'disabled'}>${picks().length}人で${m?'移す':'出陣する'}</button></div>`}
+ if(mode){const t=targets(),nm={atk:'どこを攻めますか',mv:'どこへ移しますか',plot:'どこに調略を仕掛けますか'}[mode];return h+`<h3>${nm}</h3><div class="list">${t.map(i=>{const e=S.cs[i],al=mode==='atk'&&e.o!=='国人'&&pact(S.me,e.o);return`<button class="row" data-t="${i}" ${al?'disabled':''}><span>${PROV[i].n}　<small>${mode==='mv'?`兵${N(e.m)}${front(i)?'・前線':''}`:`${cn(e.o)}・兵${N(e.m)}`}</small></span>${al?'<small>盟約中</small>':mode==='atk'?`<small>勝算</small>${pct(odds(lim(),best(picks(),'w'),i))}`:mode==='plot'?`<small>見込み</small>${pct(plotOdds(plotter(),i))}`:''}</button>`}).join('')||'<p class="sub">相手がいません。</p>'}</div>${mode==='plot'?`<p class="sub">${GEN[plotter()].n}が向かいます。国人衆なら味方になり、他家なら守兵が離反します。</p>`:''}<button data-a="back" style="margin-top:8px;width:100%">やめる</button>`}
+ const n=picks().length,ps=picks(),dis=n?'':'disabled';
+ h+=`<h3>命令${n?`（${n}人に）`:idle(sel).length?'<span class="lo">　下で家臣を選んでください</span>':'　今季はもう全員動きました'}</h3><div class="cmd"><button class="go" data-m="atk" ${dis}>出陣<small>隣国を攻める</small></button><button data-m="mv" ${dis}>移動<small>家臣と兵</small></button><button data-m="plot" ${n&&G>=COST.plot?'':'disabled'}>調略<small>金${COST.plot}</small></button>${[['dev','開墾'],['rec','徴兵'],['fort','普請']].map(([k,t])=>{const q=plan(k),z=q.js.length;return`<button data-c="${k}" ${z?'':'disabled'}>${t}<small>${q.max?'上限':z?(k==='fort'?'1人':z<n?`${n}人中${z}人`:z+'人')+'・金'+q.g:`金${q.one}${n?'が不足':'／人'}`}</small>${z?`<small>${k==='dev'?'石高＋'+q.e.toFixed(1):k==='rec'?'兵＋'+N(q.e):`守り${c.l}→${c.l+1}`}</small>`:''}</button>`}).join('')}</div>
+ <h3>家臣（押して選ぶ・外す）</h3>${idle(sel).length>1?'<div class="two"><button data-a="pall">全員を選ぶ</button><button data-a="pnone">全員を外す</button></div>':''}<div class="list">${g.map(j=>`<button class="row ck" data-g="${j}" aria-pressed="${pick.has(j)&&!S.gs[j].a}" ${S.gs[j].a?'disabled':''}><span>${GEN[j].n}${HEAD[S.me]===j?'<small>　当主</small>':''}</span>${S.gs[j].a?'<small>行動済み</small>':stat(j)}</button>`).join('')||'<p class="sub">家臣がいません。ほかの城から移すと命令できます。</p>'}</div><div style="margin-top:12px">${info}</div>`;return h}
+/* 選んだ家臣で実際に行える人数・費用・効果（金と上限を考慮。効果の大きい順、普請は能力の低い者から） */
+function plan(k){const c=S.cs[sel],v=k==='dev'?devN:recN,js=picks().sort((a,b)=>k==='fort'?recN(a)-recN(b):v(b)-v(a)),one=k==='dev'?COST.dev:k==='rec'?COST.rec:COST.fort(c.l),top=k==='dev'?maxK(sel):k==='rec'?maxM(sel):ML[sel],s0=k==='dev'?c.k:k==='rec'?c.m:c.l,r=[];let G=S.gold[S.me],s=s0;
+ for(const j of js){if(G<one||s>=top||k==='fort'&&r.length)break;G-=one;s=k==='fort'?s+1:Math.min(top,Math.round((s+v(j))*10)/10);r.push(j)}return{js:r,g:r.length*one,e:Math.round((s-s0)*10)/10,one,max:s0>=top}}
+const plotter=()=>picks().sort((a,b)=>GEN[b].p-GEN[a].p)[0];
+const quick=(i,t)=>{const js=idle(i);return odds(Math.min(S.cs[i].m,js.reduce((s,j)=>s+cap(j),0)),best(js,'w'),t)};
+function vAll(){const l=castles(S.me).sort((a,b)=>idle(b).length-idle(a).length||front(b)-front(a));return`<h2>領国</h2><p class="sub">石高 ${N(koku(S.me))}万石、兵の維持 金${N(upkeep(S.me))}／季</p><div class="list">${l.map(i=>`<button class="row" data-go="${i}"><span>${PROV[i].n}　<small>兵${N(S.cs[i].m)}・守り${S.cs[i].l}${front(i)?'・前線':''}${threat(i)>S.cs[i].m*1.6?'・<b class="lo">危うい</b>':''}</small></span><small>動ける ${idle(i).length}/${gensAt(i).length}人</small></button>`).join('')}</div>`}
+const envoy=()=>S.gs.map((g,j)=>j).filter(j=>S.gs[j].c===S.me&&!S.gs[j].r&&!S.gs[j].a).sort((a,b)=>GEN[b].p-GEN[a].p)[0];
+function vDip(){const e=envoy(),nb=neighbors(S.me),G=S.gold[S.me],rk=alive().sort((a,b)=>castles(b).length-castles(a).length||power(b)-power(a)).slice(0,8),mx=castles(rk[0]).length;
+ return`<h2>外交</h2><p class="sub">${e!=null?`使者は${GEN[e].n}（政 ${GEN[e].p}）。使者1人と金${COST.ally}を使います。`:'動ける家臣がいないので、今季は使者を出せません。'}</p><h3>隣り合う家</h3><div class="list">${nb.map(c=>{const t=pact(S.me,c),so=e!=null?subOdds(S.me,e,c):0,ok=e!=null&&G>=COST.ally;return`<div style="border-bottom:1px solid var(--line);padding:6px 0 10px"><b><span class="chip" style="background:${col(c)}"></span>${cn(c)}</b> <small>${castles(c).length}城・兵${N(men(c))}</small><br><b class="${t?'hi':''}" style="font-size:15px">${t?`盟約中（あと${t}季＝${(t/4).toFixed(t%4?1:0)}年）`:'盟約なし'}</b><div class="cmd" style="grid-template-columns:1fr 1fr;margin-top:6px">${t?`<button data-brk="${c}">盟約を破る<small>今後の盟約が12%結びにくく</small></button>`:`<button data-ally="${c}" ${ok?'':'disabled'}>盟約を申し込む<small>${e!=null?`成功の見込み ${allyOdds(S.me,e,c)}%・3年間`:'使者がいません'}</small></button>`}<button data-sub="${c}" ${ok&&so?'':'disabled'}>従属を求める<small>${so?`成功の見込み ${so}%`:'力の差が不足'}</small></button></div></div>`}).join('')||'<p class="sub">隣り合う大名家はありません。</p>'}</div>
+ <h3>諸国の勢力（城の数）</h3>${rk.map(c=>`<div style="display:grid;grid-template-columns:6.5em 1fr 2em;gap:8px;align-items:center;padding:3px 0"><span>${cn(c)}</span><span style="height:16px;background:${col(c)};width:${castles(c).length/mx*100}%"></span><b>${castles(c).length}</b></div>`).join('')}`}
+const vLog=()=>`<h2>記録</h2>${vLed()}<h3>諸国の動き</h3><ul class="log">${S.news.slice().reverse().map(l=>`<li class="${l.big?'big':''}">${l.t}</li>`).join('')||'<li>まだ何も起きていません。</li>'}</ul>`;
+/* 出納：金が動くたびに理由と残りを残す */
+let led=[],G0=0;const gold=()=>S.gold[S.me];
+function acct(t){const d=gold()-G0;if(d)led.push([t,d,gold()]);G0=gold()}
+const vLed=()=>`<h3>今季の金の出入り</h3>${led.length?`<ul class="log">${led.map(([t,d,r])=>`<li style="display:flex;gap:10px"><span style="flex:1">${t}</span><b class="${d<0?'lo':'hi'}">${d<0?'−':'＋'}${N(Math.abs(d))}</b><span style="width:6em;text-align:right">残り ${N(r)}</span></li>`).join('')}</ul>`:'<p class="sub">まだ動きはありません。</p>'}`;
+/* --- 操作 --- */
+let tt;function toast(t){$('toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',2600)}
+function aim(i){if(mode==='atk'&&S.cs[i].o!=='国人'&&pact(S.me,S.cs[i].o))return toast('盟約中の相手は攻められません');if(mode==='plot'){const j=plotter(),e=S.cs[i].o,r=plot(j,i);acct(`${PROV[i].n}へ調略（${GEN[j].n}）`);mode='';toast(!r.ok?`${GEN[j].n}の調略は失敗しました`:r.t?`${PROV[i].n}の国人衆が味方になりました`:`${N(r.n)}の兵が離反${r.w!=null?`、${GEN[r.w].n}が寝返り`:'しました'}`);flush();save();if(r.t&&check())return;draw();return}
+ tgt=i;num=mode==='mv'?Math.round(S.cs[sel].m*(front(sel)?.5:.8)/10)*10:lim();draw()}
+function flush(){S.news.push(...LOG);LOG=[]}
+document.body.addEventListener('input',e=>{if(e.target.id==='rng'){num=+e.target.value;$('rn').textContent=N(num);$('rl').textContent=N(S.cs[sel].m-num);if($('od'))$('od').innerHTML=pct(num?odds(num,best(picks(),'w'),tgt):0)}});
+document.body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.dl!=null){dlgFn[+d.dl]?.();return}if(busy)return;
+ if(d.tab){tab=d.tab;mode='';tgt=-1;draw();return}
+ if(d.lv){lv=+d.lv;draw();return}
+ if(d.pick){sel=PROV.find(p=>p.o===d.pick).i;draw();center(sel,Math.min(vb.w,620));return}
+ if(d.go){choose(+d.go);center(sel);return}
+ if(d.from){const t=sel;choose(+d.from);if(!idle(sel).length)return toast('この城には動ける家臣がいません');if(!picks().length){let need=S.cs[sel].m;pick=new Set();for(const j of idle(sel).sort((a,b)=>GEN[b].w-GEN[a].w)){if(need<=0)break;pick.add(j);need-=cap(j)}}mode='atk';aim(t);return}
+ if(d.g){const j=+d.g,full=num>=lim();pick.has(j)?pick.delete(j):pick.add(j);memo.set(sel,pick);if(tgt>=0&&mode==='atk'&&full)num=lim();draw();return}
+ if(d.m){mode=d.m;tgt=-1;draw();return}
+ if(d.t){aim(+d.t);return}
+ if(d.c){const q=plan(d.c),f={dev:develop,rec:recruit,fort}[d.c];q.js.forEach(j=>f(sel,j));const n=q.js.length;acct(`${PROV[sel].n}で${n}人が${{dev:'開墾',rec:'徴兵',fort:'普請'}[d.c]}`);memo.set(sel,new Set(picks()));pick=new Set(picks());const left=`。残り金${N(gold())}`;toast((d.c==='dev'?`${n}人で開墾、金${q.g}で石高＋${q.e.toFixed(1)}万石`:d.c==='rec'?`${n}人で徴兵、金${q.g}で兵＋${N(q.e)}`:`${GEN[q.js[0]].n}が普請、金${q.g}で守りが${S.cs[sel].l}に`)+left);save();draw();return}
+ if(d.ally||d.sub){const c=d.ally||d.sub,j=envoy(),o=d.ally?allyOdds(S.me,j,c):subOdds(S.me,j,c);S.gold[S.me]-=COST.ally;S.gs[j].a=1;acct(`${cn(c)}へ使者（${GEN[j].n}）`);if(rnd(100)<o){if(d.ally){S.pact[pk(S.me,c)]=S.t+12;say(`${cn(S.me)}と${cn(c)}が盟約を結んだ`,1);toast(`${cn(c)}と3年の盟約を結びました`)}else{submit(S.me,c);toast(`${cn(c)}が従属しました`)}}else toast(`${cn(c)}に断られました`);flush();save();acct(`${cn(c)}の蔵を引き継ぐ`);if(check())return;draw();return}
+ if(d.brk&&!d.ok){const c=d.brk;show(`<h2>盟約を破りますか</h2><p>${cn(c)}をすぐに攻められるようになりますが、${cn(c)}からも攻められます。今後、どの家とも盟約の成功の見込みが12%下がり、元には戻りません。</p>`,[['破る',()=>{close();b.dataset.ok=1;b.click()}],['やめる',close,1]]);return}
+ if(d.brk){delete S.pact[pk(S.me,d.brk)];S.bad=(S.bad||0)+1;say(`${cn(S.me)}が${cn(d.brk)}との盟約を破った`,1);flush();toast('盟約を破りました。今後の盟約は結びにくくなります');save();draw();return}
+ const a=d.a;if(a==='pall'||a==='pnone'){pick=new Set(a==='pall'?idle(sel):[]);memo.set(sel,pick);draw();return}if(a==='back'){if(tgt>=0)tgt=-1;else mode='';draw()}
+ if(a==='start'){const c=S.cs[sel].o;if(c==='国人')return toast('大名家のいる国を選んでください');newGame(c,lv);picking=false;led=[];G0=gold();const i=S.gs[HEAD[c]].at;choose(i);center(i,near0());save();toast('赤い印の城で命令できます')}
+ if(a==='doatk'){if(!num)return toast('兵を連れて行ってください');const f=sel,r=attack(f,tgt,picks(),num);flush();save();mode='';tgt=-1;battle(r,()=>{close();if(r.win)sel=r.to;choose(sel);if(!check())draw()})}
+ if(a==='domv'){const t=tgt;move(sel,t,picks(),num);save();toast(`${PROV[t].n}へ移りました`);choose(sel)}
+ if(a==='auto'){let n=0;castles(S.me).forEach(i=>idle(i).forEach(j=>{if(domestic(i,j))n++}));acct(`おまかせで${n}人が内政`);toast(n?`${n}人が開墾・徴兵・普請を行いました。残り金${N(gold())}`:'金が足りないか、動ける家臣がいません');save();choose(sel)}
+ if(a==='next')next()});
+function next(){memo.clear();const g=gold();led=[];S.inc=null;const rs=endSeason();if(castles(S.me).length&&S.inc){const[a,b]=S.inc;led.push(['年貢',a,g+a],['兵の維持',-b,g+a-b]);const o=gold()-(g+a-b);if(o)led.push([g+a-b<0?'金不足（兵が1割逃げた）':'豊作・凶作・交易など',o,gold()])}G0=gold();save();mode='';tgt=-1;const big=S.news.filter(l=>l.big);queue=rs.map(r=>()=>battle(r,run));
+ if(big.length||rs.length)queue.push(()=>show(`<h2>${year()}年 ${SEASON[sea()]}</h2><ul class="log">${big.map(l=>`<li>${l.t}</li>`).join('')||'<li>大きな動きはありません。</li>'}</ul>`,[['続ける',run]]));
+ if(castles(S.me).length&&rnd()<.1){const c=neighbors(S.me).filter(c=>!pact(S.me,c)&&power(c)<power(S.me)*1.6);if(c.length){const e=c[Math.floor(rnd(c.length))];queue.push(()=>show(`<h2>${cn(e)}からの使者</h2><p>「2年の間、互いに兵を向けぬことにしたい」と申し出ています。</p>`,[['断る',run],['受ける',()=>{S.pact[pk(S.me,e)]=S.t+8;say(`${cn(e)}と2年の盟約を結んだ`,1);flush();save();run()},1]]))}}
+ run()}
+function run(){const f=queue.shift();if(f)return f();close();if(check())return;if(S.cs[sel].o!==S.me&&castles(S.me).length)sel=castles(S.me).find(i=>idle(i).length)??castles(S.me)[0];choose(sel)}
+function check(){if(!castles(S.me).length){show(`<h2>${cn(S.me)}、滅亡</h2><p>${year()}年${SEASON[sea()]}。乱世の夢はここで途切れました。</p>`,[...([1,2,3].some(slot)?[['セーブから再開',()=>slots()]]:[]),['別の家で始める',restart,1]]);return 1}
+ if(!S.won&&won()){S.won=1;save();show(`<h2>天下人</h2><p>${year()}年${SEASON[sea()]}、${cn(S.me)}は京を押さえ、${castles(S.me).length}城を従えました。残る諸家も次々と頭を下げ、乱世は終わりました。</p><p>${S.t+1}季での達成です。</p>`,[['このまま続ける',()=>{close();choose(sel)}],['新しく始める',restart,1]]);return 1}}
+/* --- 小窓 --- */
+let dlgFn=[];function show(h,bs){busy=true;$('box').innerHTML=h+`<div class="btns">${bs.map((b,i)=>`<button data-dl="${i}" class="${b[2]||bs.length===1?'go':''}">${b[0]}</button>`).join('')}</div>`;dlgFn=bs.map(b=>b[1]);$('dlg').hidden=false;$('box').scrollTop=0;const l=$('box').querySelectorAll('.btns button');l[l.length-1]?.focus({preventScroll:true})}
+function close(){$('dlg').hidden=true;busy=false;dlgFn=[]}
+const NF=14;
+function battle(r,done){const flag=(x,y,c,f)=>`<g transform="translate(${x} ${y})"><path d="M0 0v52" stroke="#1c1512" stroke-width="2.500"/><path d="M${f} 1h${f*15}q${-f*3} 9 0 18t0 18h${-f*15}z" fill="${c}" stroke="#1c1512" stroke-width="1"/><circle cx="${f*8}" cy="13" r="4" fill="#fff"/><path d="M-4 52q4-9 8 0l2 13h-12z" fill="#2a2523"/><circle cx="0" cy="45" r="4.500" fill="#2a2523"/></g>`,side=(x0,c,f,id)=>Array.from({length:NF},(_,i)=>`<g id="${id}${i}">${flag(x0+f*(6+(i%5)*37+(i/5|0)*13),92+(i/5|0)*32,c,f)}</g>`).join('');
+ const def=r.e===S.me;
+ show(`<h2>${PROV[r.to].c}の戦い</h2><svg id="field" viewBox="0 0 560 235" aria-hidden="true"><path d="M0 120q90-60 190-22t180-26 190 12v151H0z" fill="#b98f35"/><path d="M0 168q140-34 290-10t270-14v91H0z" fill="#8a6a2a"/><use href="#cas" x="405" y="0" width="120" height="120"/>${side(16,col(r.c),1,'fa')}${side(544,col(r.e),-1,'fd')}</svg>
+ <div class="vs"><div><small>攻め　${cn(r.c)}</small><br>${GEN[r.lead].n}<b id="na">${N(r.n)}</b></div><div><small>守り　${cn(r.e)}</small><br>${r.dl!=null?GEN[r.dl].n:r.e==='国人'?'国人衆':'城代'}<b id="nd">${N(r.D0)}</b></div></div><p id="res" class="b" style="font-size:24px;min-height:2.4em;margin:6px 0 0"></p>`,[['結果を見る',()=>k<r.log.length?fin():done(),1]]);
+ let k=0,tm;const set=([A,D])=>{$('na').textContent=N(A);$('nd').textContent=N(D);for(let i=0;i<NF;i++){$('fa'+i).style.opacity=i<Math.ceil(A/r.n*NF)?1:.08;$('fd'+i).style.opacity=i<Math.ceil(D/r.D0*NF)?1:.08}};
+ const fin=()=>{clearTimeout(tm);k=r.log.length;set(r.log[k-1]);$('res').textContent=(r.win?(def?'落城…':r.c===S.me?'城を取った！':'落城'):(def?'守り抜いた！':'攻めきれず、退却'))+(r.win&&!def&&r.join.length?`　${r.join.map(j=>GEN[j].n).join('、')}が家臣に加わった`:'')+(r.dead?`　${cn(r.e)}は滅んだ`:'');$('box').querySelector('.btns button').textContent='続ける'};
+ const step=()=>{if(k>=r.log.length-1||$('dlg').hidden)return fin();set(r.log[k++]);tm=setTimeout(step,430)};still?fin():step()}
+/* --- 保存 --- */
+const dump=()=>JSON.stringify({...S,news:[]});
+function save(){try{localStorage.setItem(KEY,dump())}catch{}}
+function restore(t){const o=typeof t==='string'?JSON.parse(t):t,n=(v,a=0,b=1e9)=>{v=+v;if(!(v>=a&&v<=b))throw 0;return v};if(o.v!==1||!CLANS.includes(o.me)||o.cs.length!==PROV.length||o.gs.length!==GEN.length)throw 0;const ok=c=>{if(!CLAN[c])throw 0;return c};
+ const s={v:1,t:n(o.t),me:o.me,lv:n(o.lv,0,2),won:o.won?1:0,bad:n(o.bad||0),gold:{},pact:{},news:[],cs:o.cs.map(c=>({o:ok(c.o),m:n(c.m),k:n(c.k),l:n(c.l,1,8)})),gs:o.gs.map(g=>({c:g.c==null?null:ok(g.c),at:n(g.at,0,PROV.length-1),a:g.a?1:0,r:g.r?1:0}))};
+ CLANS.forEach(c=>s.gold[c]=n(o.gold[c]||0,-1e9));for(let i=0;i<CLANS.length;i++)for(let j=0;j<CLANS.length;j++){const k=pk(CLANS[i],CLANS[j]);if(o.pact[k])s.pact[k]=n(o.pact[k])}S=s;LOG=[];picking=false;lv=s.lv}
+function begin(){led=[];G0=gold();const l=castles(S.me);const i=l.find(i=>idle(i).length)??l[0]??0;close();choose(i);center(i,near0());check()}
+function restart(){close();newGame('織田',lv);picking=true;sel=PI['尾張'];mode='';vb={x:0,y:0,w:W*2};setV();draw()}
+/* --- セーブ1〜3 --- */
+const SK=n=>KEY+'-slot'+n;
+function slot(n){try{const o=JSON.parse(localStorage.getItem(SK(n))),g=JSON.parse(o.d);if(!CLANS.includes(g.me))return null;const t=+g.t,w=new Date(+o.at);return{d:o.d,who:cn(g.me),when:`${1561+Math.floor(t/4)}年 ${SEASON[t%4]}`,info:`${g.cs.filter(c=>c.o===g.me).length}城・金${N(+g.gold[g.me]||0)}・${['やさしい','ふつう','難しい'][+g.lv]||''}`,at:`${w.getMonth()+1}月${w.getDate()}日 ${w.getHours()}:${String(w.getMinutes()).padStart(2,'0')} に保存`}}catch{return null}}
+function slots(msg){show(`<h2>セーブ</h2><p class="sub">${msg||(picking?'読み込むセーブを選んでください。':`今の対局：${cn(S.me)}　${year()}年 ${SEASON[sea()]}・${castles(S.me).length}城`)}</p>${[1,2,3].map(n=>{const s=slot(n);return`<div class="slot"><b>セーブ${n}</b>${s?`　${s.who}　${s.when}`:''}<p class="sub">${s?`${s.info}<br>${s.at}`:'空き'}</p><div class="two" style="margin:0"><button data-sv="${n}" ${picking||!castles(S.me).length?'disabled':''}>ここに保存</button><button data-ld="${n}" ${s?'':'disabled'}>読み込む</button></div></div>`}).join('')}<p class="sub" style="margin-top:10px">セーブは、このブラウザの中に残ります。別の端末へ移すときは「メニュー」の控えの文字を使ってください。</p>`,[['閉じる',()=>{close();check()},1]]);$('box').scrollTop=0;
+ $('box').querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const n=b.dataset.sv,s=slot(n),go=()=>{let ok=0;try{const v=JSON.stringify({at:Date.now(),d:dump()});localStorage.setItem(SK(n),v);ok=localStorage.getItem(SK(n))===v}catch{}slots(ok?`セーブ${n}に保存しました。`:'保存できませんでした。「メニュー」の控えの文字を使ってください。')};
+  s?show(`<h2>上書きしますか</h2><p>セーブ${n}の「${s.who}　${s.when}」は消えます。</p>`,[['やめる',()=>slots()],['上書きする',go,1]]):go()});
+ $('box').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{const n=b.dataset.ld,s=slot(n),go=()=>{try{restore(s.d);queue=[];memo.clear();save();begin();toast(`セーブ${n}を読み込みました`)}catch{slots('読み込めませんでした。セーブが壊れているようです。')}};
+  picking||!castles(S.me).length?go():show(`<h2>読み込みますか</h2><p>セーブ${n}の「${s.who}　${s.when}」に切り替わります。今の対局は、セーブしていなければ消えます。</p>`,[['やめる',()=>slots()],['読み込む',go,1]])})}
+$('save').onclick=()=>{if(!busy)slots()};
+$('menu').onclick=()=>{if(busy)return;show(`<h2>遊び方</h2><p>季節ごとに、城にいる家臣へ1回ずつ命令します。命じ終えたら「季節を進める」。京のある<b>山城を押さえ、${WIN}城を取れば天下統一</b>です。</p>
+<ul style="padding-left:1.2em;margin:0"><li>攻める、調略する、移るのは<b>道（線）でつながる国</b>だけです。地図で接していても、道がなければ行けません。青い点線は海路です。</li><li>合戦は兵の数、いちばん戦の高い武将、城の守りで決まり、出す前に勝算が出ます。</li><li>隣に味方の城があると、守る側に後詰めが加わります。</li><li>城の守りは5まで上げられます。石山と小田原は8まで、春日山、月山富田、稲葉山、七尾、小谷、吉田郡山、隈本は7まで上がる名城です。</li><li>徴兵で集まる兵は、石高40万以上の国で1.2倍、15万未満の国で0.8倍です。</li><li>兵を出しすぎると、空いた城を隣国に狙われます。</li><li>調略は政の高い家臣が得意です。国人衆の国は戦わずに取れることもあります。</li><li>年貢は秋に多く入ります。地図は指で動かし、2本指で拡大できます。</li></ul>
+${picking?'':`<p class="sub" style="margin-top:10px">今の対局の難しさ：<b>${['やさしい','ふつう','難しい'][S.lv]}</b></p>`}<h3>保存</h3><p class="sub">操作のたびに、このブラウザへ自動で保存します。好きな時点を残すには、右上の「セーブ」を使ってください。別の端末へ移すときは、下の文字を使います。</p>${picking?'':`<button id="cp" type="button" style="width:100%">控えの文字をコピー</button>`}<label for="sv" class="sub" style="display:block;margin-top:8px">控えの文字を貼り付けて読み込む</label><textarea id="sv"></textarea>`,[['閉じる',close,1],['読み込む',()=>{try{restore($('sv').value);save();begin()}catch{toast('読み込めませんでした。文字が欠けていないか確かめてください')}}],...(picking?[]:[['最初からやり直す',()=>show('<h2>やり直しますか</h2><p>今の対局は、新しい対局を始めた時点で上書きされます。</p>',[['戻る',close],['家を選び直す',restart,1]])]])]);$('box').scrollTop=0;
+ if($('cp'))$('cp').onclick=async()=>{const t=dump();$('sv').value=t;try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch{$('sv').select();toast('下の欄の文字を選んでコピーしてください')}}};
+new ResizeObserver(()=>setV()).observe(mapw);
+function boot(d){newGame('織田',1);let t=d&&d.s;if(!t)try{t=localStorage.getItem(KEY)}catch{}
+ if(t)try{restore(t);begin();return}catch{newGame('織田',1);picking=true}restart()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>picking?{}:{s:dump()});hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}</script></body></html>
